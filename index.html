@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compound Compass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <main class="shell">
+    <header class="hero">
+      <p class="eyebrow">Mini investing forecaster</p>
+      <h1>Compound Compass</h1>
+      <p class="subtitle">
+        Build and compare investment plans with adjustable frequency, fees, inflation, scenarios, and reminders.
+      </p>
+    </header>
+
+    <section class="panel form-panel">
+      <h2>Plan Builder</h2>
+      <form id="forecastForm" novalidate>
+        <article class="group">
+          <h3>Core Setup</h3>
+          <div class="field-grid">
+            <label class="field" title="Controls how numbers are displayed.">
+              <span>Currency</span>
+              <select id="currency" name="currency" required>
+                <option value="GBP" selected>GBP</option>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+              </select>
+            </label>
+
+            <label class="field" title="Locale controls separators and number formatting.">
+              <span>Locale</span>
+              <select id="locale" name="locale" required>
+                <option value="en-GB" selected>en-GB</option>
+                <option value="en-US">en-US</option>
+                <option value="de-DE">de-DE</option>
+              </select>
+            </label>
+
+            <label class="field" title="Presets provide quick beginner assumptions.">
+              <span>Beginner preset</span>
+              <div class="preset-row">
+                <button type="button" class="preset-btn" data-preset="cautious">Cautious</button>
+                <button type="button" class="preset-btn" data-preset="balanced">Balanced</button>
+                <button type="button" class="preset-btn" data-preset="growth">Growth</button>
+              </div>
+            </label>
+
+            <label class="field" title="How often you invest.">
+              <span>Investment frequency</span>
+              <select id="contributionFrequency" name="contributionFrequency" required>
+                <option value="daily">Daily (365/year)</option>
+                <option value="weekly">Weekly (52/year)</option>
+                <option value="fortnightly">Fortnightly (26/year)</option>
+                <option value="monthly" selected>Monthly (12/year)</option>
+                <option value="quarterly">Quarterly (4/year)</option>
+                <option value="yearly">Yearly (1/year)</option>
+              </select>
+            </label>
+
+            <label class="field" title="Your amount per contribution, unless budget-normalized mode is active.">
+              <span id="contributionAmountLabel">Contribution amount</span>
+              <input id="contributionAmount" name="contributionAmount" type="number" min="1" step="1" value="25" required>
+            </label>
+
+            <label class="field check-field" title="Treat the amount as a monthly budget and auto-convert by frequency.">
+              <span>Budget-normalized mode</span>
+              <input id="budgetNormalize" name="budgetNormalize" type="checkbox">
+            </label>
+
+            <label class="field" title="Projection length.">
+              <span>Years</span>
+              <input id="years" name="years" type="number" min="1" max="60" step="1" value="10" required>
+            </label>
+
+            <label class="field" title="Start date used for one-off deposits and schedule timing.">
+              <span>Projection start date</span>
+              <input id="projectionStartDate" name="projectionStartDate" type="date" required>
+            </label>
+
+            <label class="field" title="Expected gross return before costs.">
+              <span>Expected annual return (%)</span>
+              <input id="annualReturn" name="annualReturn" type="number" min="-5" max="25" step="0.1" value="5.5" required>
+            </label>
+
+            <label class="field" title="Money already invested now.">
+              <span>Starting amount</span>
+              <input id="startingAmount" name="startingAmount" type="number" min="0" step="1" value="0" required>
+            </label>
+
+            <label class="field" title="Increase contributions each year by this percent.">
+              <span>Annual contribution increase (%)</span>
+              <input id="annualStepUp" name="annualStepUp" type="number" min="0" max="25" step="0.1" value="0" required>
+            </label>
+          </div>
+          <p id="contributionModeSummary" class="inline-note"></p>
+        </article>
+
+        <article class="group">
+          <h3>Assumptions</h3>
+          <div class="field-grid">
+            <label class="field" title="Inflation for real-value calculations.">
+              <span>Inflation (%)</span>
+              <input id="inflationRate" name="inflationRate" type="number" min="0" max="15" step="0.1" value="2.5" required>
+            </label>
+
+            <label class="field" title="Platform fee charged each year.">
+              <span>Platform fee (%)</span>
+              <input id="platformFee" name="platformFee" type="number" min="0" max="5" step="0.01" value="0.15" required>
+            </label>
+
+            <label class="field" title="Fund ongoing cost or OCF.">
+              <span>Fund OCF (%)</span>
+              <input id="fundFee" name="fundFee" type="number" min="0" max="5" step="0.01" value="0.20" required>
+            </label>
+
+            <label class="field" title="Fixed dealing cost per contribution.">
+              <span>Trading fee per contribution</span>
+              <input id="tradingFee" name="tradingFee" type="number" min="0" max="50" step="0.01" value="0" required>
+            </label>
+
+            <label class="field" title="Tax wrapper assumption.">
+              <span>Tax mode</span>
+              <select id="taxMode" name="taxMode" required>
+                <option value="isa" selected>ISA (tax-sheltered)</option>
+                <option value="taxable">Taxable account</option>
+              </select>
+            </label>
+
+            <label class="field" id="taxDragField" title="Estimated annual return drag for taxable accounts.">
+              <span>Tax drag (%)</span>
+              <input id="taxableDrag" name="taxableDrag" type="number" min="0" max="8" step="0.1" value="1.0" required>
+            </label>
+
+            <label class="field" title="Shows sequence-of-returns impact with the same average return.">
+              <span>Sequence mode</span>
+              <select id="sequenceMode" name="sequenceMode" required>
+                <option value="flat" selected>Flat return path</option>
+                <option value="early-dip">Early dip then recovery</option>
+                <option value="late-dip">Late dip after growth</option>
+                <option value="randomized">Randomized yearly order</option>
+              </select>
+            </label>
+          </div>
+        </article>
+
+        <article class="group">
+          <h3>Scenario And Risk Engine</h3>
+          <div class="field-grid">
+            <label class="field" title="Adjust base return for low-case scenario.">
+              <span>Low-case offset (%)</span>
+              <input id="lowOffset" name="lowOffset" type="number" min="-20" max="0" step="0.1" value="-2.0" required>
+            </label>
+
+            <label class="field" title="Adjust base return for high-case scenario.">
+              <span>High-case offset (%)</span>
+              <input id="highOffset" name="highOffset" type="number" min="0" max="20" step="0.1" value="2.0" required>
+            </label>
+
+            <label class="field" title="Used in Monte Carlo simulation.">
+              <span>Annual volatility (%)</span>
+              <input id="volatility" name="volatility" type="number" min="1" max="60" step="0.5" value="12" required>
+            </label>
+
+            <label class="field" title="More runs are slower but smoother.">
+              <span>Monte Carlo runs</span>
+              <input id="simulationRuns" name="simulationRuns" type="number" min="100" max="5000" step="100" value="500" required>
+            </label>
+
+            <label class="field" title="Used for goal seek to estimate required contribution.">
+              <span>Target value</span>
+              <input id="targetValue" name="targetValue" type="number" min="100" step="100" value="10000" required>
+            </label>
+
+            <label class="field" title="Comma-separated milestones.">
+              <span>Milestones</span>
+              <input id="milestoneTargets" name="milestoneTargets" type="text" value="5000,10000,25000,50000" required>
+            </label>
+
+            <label class="field" title="Withdrawal simulation years.">
+              <span>Withdrawal years</span>
+              <input id="withdrawalYears" name="withdrawalYears" type="number" min="1" max="60" step="1" value="25" required>
+            </label>
+
+            <label class="field" title="Annual withdrawal amount during drawdown.">
+              <span>Annual withdrawal amount</span>
+              <input id="withdrawalAmount" name="withdrawalAmount" type="number" min="0" step="100" value="1200" required>
+            </label>
+
+            <label class="field" title="Expected return during withdrawals.">
+              <span>Withdrawal return (%)</span>
+              <input id="withdrawalReturn" name="withdrawalReturn" type="number" min="-10" max="20" step="0.1" value="4.0" required>
+            </label>
+
+            <label class="field" title="Inflation adjustment for withdrawals.">
+              <span>Withdrawal inflation (%)</span>
+              <input id="withdrawalInflation" name="withdrawalInflation" type="number" min="0" max="10" step="0.1" value="2.0" required>
+            </label>
+          </div>
+        </article>
+
+        <article class="group">
+          <h3>One-Off Deposits</h3>
+          <p class="inline-note">Add bonuses, gifts, or lump sums with specific dates.</p>
+          <div class="table-wrap slim">
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="oneOffTableBody"></tbody>
+            </table>
+          </div>
+          <button type="button" id="addOneOffRow" class="secondary-button">Add one-off deposit</button>
+        </article>
+
+        <article class="group">
+          <h3>Custom Contribution Schedule</h3>
+          <p class="inline-note">Use ranges for life changes such as pay rises or temporary pauses.</p>
+          <div class="table-wrap slim">
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th>Start year</th>
+                  <th>End year</th>
+                  <th>Multiplier</th>
+                  <th>Pause</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleTableBody"></tbody>
+            </table>
+          </div>
+          <button type="button" id="addScheduleRow" class="secondary-button">Add schedule rule</button>
+        </article>
+
+        <article class="group">
+          <h3>Comparison Plan</h3>
+          <label class="field check-field" title="Compare two plans side-by-side.">
+            <span>Enable Plan B comparison</span>
+            <input id="comparisonEnabled" name="comparisonEnabled" type="checkbox">
+          </label>
+
+          <div id="comparisonConfig" class="field-grid">
+            <label class="field">
+              <span>Plan B frequency</span>
+              <select id="planBFrequency" name="planBFrequency" required>
+                <option value="daily">Daily (365/year)</option>
+                <option value="weekly">Weekly (52/year)</option>
+                <option value="fortnightly">Fortnightly (26/year)</option>
+                <option value="monthly" selected>Monthly (12/year)</option>
+                <option value="quarterly">Quarterly (4/year)</option>
+                <option value="yearly">Yearly (1/year)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Plan B amount</span>
+              <input id="planBAmount" name="planBAmount" type="number" min="1" step="1" value="30" required>
+            </label>
+
+            <label class="field">
+              <span>Plan B annual return (%)</span>
+              <input id="planBAnnualReturn" name="planBAnnualReturn" type="number" min="-5" max="25" step="0.1" value="6.0" required>
+            </label>
+
+            <label class="field">
+              <span>Plan B starting amount</span>
+              <input id="planBStartingAmount" name="planBStartingAmount" type="number" min="0" step="1" value="0" required>
+            </label>
+
+            <label class="field">
+              <span>Plan B annual step-up (%)</span>
+              <input id="planBStepUp" name="planBStepUp" type="number" min="0" max="25" step="0.1" value="0" required>
+            </label>
+          </div>
+        </article>
+
+        <button type="submit">Calculate projection</button>
+        <p id="validationMessage" class="validation" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="panel results-panel">
+      <h2>Projection Output</h2>
+
+      <div class="metric-grid">
+        <article class="metric">
+          <p>Total invested</p>
+          <strong id="totalContributed">-</strong>
+        </article>
+        <article class="metric">
+          <p>Predicted value</p>
+          <strong id="futureValue">-</strong>
+        </article>
+        <article class="metric">
+          <p>Estimated growth</p>
+          <strong id="growthValue">-</strong>
+        </article>
+        <article class="metric">
+          <p>Inflation-adjusted value</p>
+          <strong id="realFutureValue">-</strong>
+        </article>
+        <article class="metric">
+          <p>Inflation-adjusted growth</p>
+          <strong id="realGrowthValue">-</strong>
+        </article>
+        <article class="metric">
+          <p>Net annual return used</p>
+          <strong id="netAnnualRate">-</strong>
+        </article>
+      </div>
+
+      <div id="comparisonSummary" class="compare-strip" hidden>
+        <div>
+          <span>Plan A final value</span>
+          <strong id="comparePlanA">-</strong>
+        </div>
+        <div>
+          <span>Plan B final value</span>
+          <strong id="comparePlanB">-</strong>
+        </div>
+        <div>
+          <span>Difference</span>
+          <strong id="compareDiff">-</strong>
+        </div>
+      </div>
+
+      <div class="range-strip" role="status" aria-live="polite">
+        <div class="scenario">
+          <span>Low case</span>
+          <strong id="lowCase">-</strong>
+        </div>
+        <div class="scenario">
+          <span>Base case</span>
+          <strong id="baseCase">-</strong>
+        </div>
+        <div class="scenario">
+          <span>High case</span>
+          <strong id="highCase">-</strong>
+        </div>
+      </div>
+
+      <div class="range-strip mc-strip" role="status" aria-live="polite">
+        <div class="scenario">
+          <span>Monte Carlo P10</span>
+          <strong id="mcP10">-</strong>
+        </div>
+        <div class="scenario">
+          <span>Monte Carlo P50</span>
+          <strong id="mcP50">-</strong>
+        </div>
+        <div class="scenario">
+          <span>Monte Carlo P90</span>
+          <strong id="mcP90">-</strong>
+        </div>
+      </div>
+
+      <div class="chart-controls">
+        <label class="field compact">
+          <span>Chart view</span>
+          <select id="chartView" name="chartView">
+            <option value="value" selected>Portfolio value</option>
+            <option value="contributed">Total invested</option>
+            <option value="both">Both lines</option>
+          </select>
+        </label>
+
+        <label class="field compact">
+          <span>Zoom</span>
+          <select id="chartZoom" name="chartZoom">
+            <option value="all" selected>All years</option>
+            <option value="10">Last 10 years</option>
+            <option value="5">Last 5 years</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="chart-wrap" id="chartWrap">
+        <svg id="growthChart" viewBox="0 0 760 340" aria-label="Projected portfolio growth over time" role="img"></svg>
+        <div id="chartTooltip" class="chart-tooltip" hidden></div>
+      </div>
+
+      <div id="assumptionNote" class="assumption-note"></div>
+
+      <div class="insight-grid">
+        <article class="insight-card">
+          <h3>Goal seek</h3>
+          <p id="goalSeekSummary">-</p>
+        </article>
+        <article class="insight-card">
+          <h3>Milestones</h3>
+          <ul id="milestoneList" class="milestone-list"></ul>
+        </article>
+        <article class="insight-card">
+          <h3>Withdrawal simulation</h3>
+          <p id="withdrawalSummary">-</p>
+        </article>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead id="yearlyHeader">
+            <tr>
+              <th>Year</th>
+              <th>Plan A invested</th>
+              <th>Plan A value</th>
+            </tr>
+          </thead>
+          <tbody id="yearlyRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel utility-panel">
+      <h2>Plan Tools</h2>
+      <div class="utility-grid">
+        <article class="utility-card">
+          <h3>Save and load plans</h3>
+          <label class="field">
+            <span>Plan name</span>
+            <input id="planName" name="planName" type="text" value="My plan">
+          </label>
+          <div class="button-row">
+            <button type="button" id="savePlanBtn" class="secondary-button">Save plan</button>
+            <button type="button" id="loadPlanBtn" class="secondary-button">Load selected</button>
+            <button type="button" id="deletePlanBtn" class="secondary-button danger">Delete selected</button>
+          </div>
+          <label class="field">
+            <span>Saved plans</span>
+            <select id="savedPlanSelect" name="savedPlanSelect"></select>
+          </label>
+          <p id="saveStatus" class="info-line"></p>
+        </article>
+
+        <article class="utility-card">
+          <h3>Contribution reminders</h3>
+          <label class="field check-field">
+            <span>Enable reminders</span>
+            <input id="reminderEnabled" name="reminderEnabled" type="checkbox">
+          </label>
+          <label class="field">
+            <span>Reminder anchor date</span>
+            <input id="reminderStartDate" name="reminderStartDate" type="date" required>
+          </label>
+          <div class="button-row">
+            <button type="button" id="markContributionBtn" class="secondary-button">Mark contribution done today</button>
+            <button type="button" id="notifyPermissionBtn" class="secondary-button">Enable browser alerts</button>
+          </div>
+          <p id="reminderStatus" class="info-line"></p>
+        </article>
+
+        <article class="utility-card">
+          <h3>Export</h3>
+          <p class="inline-note">Export table data as CSV or use browser print as PDF.</p>
+          <div class="button-row">
+            <button type="button" id="exportCsvBtn" class="secondary-button">Export CSV</button>
+            <button type="button" id="exportPdfBtn" class="secondary-button">Export PDF</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
